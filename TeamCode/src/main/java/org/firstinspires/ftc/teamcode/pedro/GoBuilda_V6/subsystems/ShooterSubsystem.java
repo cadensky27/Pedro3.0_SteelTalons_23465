@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems;
 
 import com.qualcomm.robotcore.hardware.*;
-
 import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.config.V6Settings;
 
 /** Single 5203 6000-RPM 1:1 flywheel. Hub velocity PIDF owns the feedback loop. */
@@ -15,7 +14,6 @@ public final class ShooterSubsystem {
 
     private long stableSince = -1;
     private double target, actual, offset;
-    // Latches the first stable spin-up so the feeder can apply its own between-shot recovery rules.
     private boolean initialReady;
     private double p = V6Settings.Shooter.P;
     private double d = V6Settings.Shooter.D;
@@ -24,7 +22,6 @@ public final class ShooterSubsystem {
     private double toleranceRpm = V6Settings.Shooter.READY_TOL_RPM;
     private long stableMs = V6Settings.Shooter.READY_STABLE_MS;
     private double appliedP = Double.NaN, appliedD, appliedF;
-    // Pit tuning is session-only. Presets and trim remain the competition defaults.
     private Double testTargetRpm;
 
     public ShooterSubsystem(HardwareMap h) {
@@ -39,7 +36,6 @@ public final class ShooterSubsystem {
     }
 
     public void enable(boolean on) {
-        // Normal shooting and reverse clearing must never command the motor together.
         if (jamClearRequested) jamClearHeld(false);
         if (enabled == on) return;
         rumbleArmed = on;
@@ -51,19 +47,20 @@ public final class ShooterSubsystem {
         }
     }
 
+    public void enable() {
+        enable(true);
+    }
+
+    public void disable() {
+        enable(false);
+    }
+
     public void toggle() {
         enable(!enabled);
     }
 
     public boolean enabled() {
         return enabled;
-    }
-
-    private void reset() {
-        ready = false;
-        initialReady = false;
-        readyEvent = false;
-        stableSince = -1;
     }
 
     private double baseline() {
@@ -106,7 +103,17 @@ public final class ShooterSubsystem {
         }
     }
 
-    /** Changes apply only to this instance of the shooter in the pit tuner. */
+    public void resetAdjust() {
+        if (offset != 0) {
+            offset = 0;
+            reset();
+        }
+    }
+
+    public double offset() {
+        return offset;
+    }
+
     public void setTestTuning(double rpm, double newP, double newD, double tolerance, long timeMs) {
         testTargetRpm = rpm;
         offset = 0;
@@ -118,22 +125,10 @@ public final class ShooterSubsystem {
         reset();
     }
 
-    /** Latched until shooter shutdown, reversal, or target/tuning change. */
-    public boolean reachedInitialSpeed() {
-        return initialReady;
+    public void applyTestGains(double testP, double testD, double testRpm, double tolRpm, long readyMs) {
+        setTestTuning(testRpm, testP, testD, tolRpm, readyMs);
     }
 
-    public boolean reversing() {
-        return jamClearReversing;
-    }
-
-    /**
-     * Start/stop the coordinated reverse shooter mode. Called only after the TeleOp's 500-ms button
-     * hold has completed. Release is immediate.
-     *
-     * <p>An RPM target alone cannot limit a stalled motor's torque. For this reason reverse uses
-     * RUN_WITHOUT_ENCODER and explicit output limiting.
-     */
     public void jamClearHeld(boolean held) {
         if (!held) {
             if (jamClearRequested) {
@@ -159,12 +154,55 @@ public final class ShooterSubsystem {
         }
     }
 
-    /** True when the driver has activated coordinated reverse mode. */
+    public void setJamClearRequested(boolean requested) {
+        jamClearHeld(requested);
+    }
+
+    public boolean isJamClearRequested() {
+        return jamClearRequested;
+    }
+
     public boolean jamClearing() {
         return jamClearRequested;
     }
 
-    // Refresh measured RPM/readiness without blocking driving or other mechanisms.
+    public boolean reversing() {
+        return jamClearReversing;
+    }
+
+    public void reset() {
+        ready = false;
+        readyEvent = false;
+        initialReady = false;
+        stableSince = -1;
+    }
+
+    public boolean ready() {
+        return ready;
+    }
+
+    public boolean reachedInitialSpeed() {
+        return initialReady;
+    }
+
+    public boolean consumeReadyEvent() {
+        boolean e = readyEvent;
+        readyEvent = false;
+        return e;
+    }
+
+    public boolean pollReadyEvent() {
+        return consumeReadyEvent();
+    }
+
+    public double target() {
+        return target;
+    }
+
+    public double actual() {
+        return actual;
+    }
+
     public void update(double volts) {
         if (jamClearRequested) {
             double signedRpm =
@@ -186,7 +224,11 @@ public final class ShooterSubsystem {
 
             if (jamClearReversing) {
                 double maxPower =
-                        Math.max(0, Math.min(1.0, V6Settings.JamClear.SHOOTER_MAX_REVERSE_POWER));
+                        Math.max(
+                                0,
+                                Math.min(
+                                        1.0,
+                                        V6Settings.JamClear.SHOOTER_MAX_REVERSE_POWER));
                 double targetRpm = -Math.abs(V6Settings.JamClear.SHOOTER_REVERSE_RPM);
                 double error = targetRpm - signedRpm;
                 // Nonpositive power only: never drive forward during jam clear.
@@ -219,7 +261,10 @@ public final class ShooterSubsystem {
             appliedF = f;
         }
         motor.setVelocity(
-                target * V6Settings.Shooter.TICKS_PER_REV * V6Settings.Shooter.GEAR_RATIO / 60.0);
+                target
+                        * V6Settings.Shooter.TICKS_PER_REV
+                        * V6Settings.Shooter.GEAR_RATIO
+                        / 60.0);
         actual =
                 Math.abs(motor.getVelocity())
                         * 60.0
@@ -230,9 +275,10 @@ public final class ShooterSubsystem {
             stableSince = -1;
             return;
         }
-        long now = System.nanoTime() / 1000000;
+        long now = System.nanoTime();
         if (stableSince < 0) stableSince = now;
-        if (!ready && now - stableSince >= stableMs) {
+        if ((now - stableSince) / 1_000_000L < stableMs) return;
+        if (!ready) {
             ready = true;
             initialReady = true;
             if (rumbleArmed) {
@@ -242,21 +288,8 @@ public final class ShooterSubsystem {
         }
     }
 
-    public boolean consumeReadyEvent() {
-        boolean e = readyEvent;
-        readyEvent = false;
-        return e;
-    }
-
-    public boolean ready() {
-        return ready;
-    }
-
-    public double target() {
-        return target;
-    }
-
-    public double actual() {
-        return actual;
+    public void stop() {
+        disable();
+        motor.setVelocity(0);
     }
 }

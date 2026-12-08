@@ -60,7 +60,6 @@ public abstract class BaseTeleOp extends OpMode {
     private final Binding operatorRecovery = new Binding(UP, PRESS);
     private final Binding operatorRpmDown = new Binding(LEFT, PRESS);
     private final Binding operatorRpmUp = new Binding(RIGHT, PRESS);
-    // Plain A and Share + face buttons are currently free.
 
     // CONTROLS — BOTH LAYOUTS, Gamepad 1 field-centric / robot-centric chord
     private static final Binding.Button DRIVE_MODE_MODIFIER = OPTIONS;
@@ -166,12 +165,11 @@ public abstract class BaseTeleOp extends OpMode {
 
     private void handleDriveAndNavigator() {
         drive.setSlow((twoDrivers() ? driverSlow : singleSlow).read(gamepad1));
-        boolean driveModeChanged =
-                robotCentricChord.step(
-                        DRIVE_MODE_MODIFIER.held(gamepad1),
-                        DRIVE_MODE_BUTTON.held(gamepad1),
-                        V6Settings.Drive.CHORD_MS);
-        if (driveModeChanged) {
+        if (robotCentricChord.step(
+                DRIVE_MODE_MODIFIER.held(gamepad1),
+                DRIVE_MODE_BUTTON.held(gamepad1),
+                V6Settings.Drive.CHORD_MS)) {
+            navigator.cancel();
             drive.toggleFieldCentric();
         }
 
@@ -181,8 +179,8 @@ public abstract class BaseTeleOp extends OpMode {
         double stickInput = Math.max(Math.abs(forward), Math.max(Math.abs(strafe), Math.abs(turn)));
         Destination destination = readNavigatorShortcut();
 
-        // Manual input and a drive-mode change both take priority over shortcuts.
-        if (driveModeChanged || stickInput > V6Settings.Drive.NAV_CANCEL_DEADZONE) {
+        // Read the sticks even during path following so the driver can take over immediately.
+        if (stickInput > V6Settings.Drive.NAV_CANCEL_DEADZONE) {
             navigator.cancel();
         } else if (destination != null && V6Settings.Navigation.ENABLE) {
             navigator.start(destination, poseAvailable);
@@ -279,10 +277,8 @@ public abstract class BaseTeleOp extends OpMode {
         if (twoDrivers()) {
             boolean plain = !operator.share;
             if (operatorClose.read(operator, plain)) robot.shooter.preset(V6Settings.Preset.CLOSE);
-            if (operatorNormal.read(operator, plain))
-                robot.shooter.preset(V6Settings.Preset.NORMAL);
-            if (operatorAngled.read(operator, plain))
-                robot.shooter.preset(V6Settings.Preset.ANGLED);
+            if (operatorNormal.read(operator, plain)) robot.shooter.preset(V6Settings.Preset.NORMAL);
+            if (operatorAngled.read(operator, plain)) robot.shooter.preset(V6Settings.Preset.ANGLED);
             if (operatorRpmDown.read(operator, plain)) trim -= 5;
             if (operatorRpmUp.read(operator, plain)) trim += 5;
         } else {
@@ -330,7 +326,8 @@ public abstract class BaseTeleOp extends OpMode {
         if (robot.feeder != null)
             robot.feeder.reverseHeld(canReverse, V6Settings.JamClear.FEEDER_REVERSE_POWER);
         if (robot.intake != null)
-            robot.intake.setDirection(canReverse && V6Settings.JamClear.REVERSE_INTAKE ? -1 : 0);
+            robot.intake.setDirection(
+                    canReverse && V6Settings.JamClear.REVERSE_INTAKE ? -1 : 0);
         return true;
     }
 
@@ -376,7 +373,6 @@ public abstract class BaseTeleOp extends OpMode {
 
     private void reportMatchStatus() {
         long now = System.nanoTime();
-        // Limit display updates without slowing the drive and mechanism control loop.
         if ((now - telemetryAt) / 1_000_000L < V6Settings.Telemetry.REFRESH_MS) return;
         telemetryAt = now;
         if (driveError != null) {
@@ -389,9 +385,6 @@ public abstract class BaseTeleOp extends OpMode {
                     drive.slow() ? "Slow" : "Normal");
             telemetry.addData(
                     "Navigator", V6Settings.Navigation.ENABLE ? navigator.status() : "Disabled");
-            telemetry.addData(
-                    "Idle hold",
-                    drive.idleHoldEnabled(poseAvailable) ? "Enabled | " + follower.mode() : "Off");
         }
         telemetry.addData("Pose source", poseSource);
         if (robot.shooter != null) {

@@ -119,7 +119,7 @@ public final class V6Settings {
      */
     public static final class Shooter {
         /** Default long-range/normal shooting target, RPM. */
-        public static double NORMAL_RPM = 3175;
+        public static double NORMAL_RPM = 3160;
 
         /** Close-distance shot target, RPM. */
         public static double CLOSE_RPM = 3000;

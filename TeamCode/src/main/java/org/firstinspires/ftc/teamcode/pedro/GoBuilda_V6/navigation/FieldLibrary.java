@@ -18,7 +18,7 @@ public final class FieldLibrary {
         }
         switch (destination) {
             case SHOOT_1:
-                return POSES.of(57.5, 11.5, 270);
+                return POSES.of(57, 9, 270);
             case SHOOT_2:
                 return POSES.of(58, 133.5, 90);
             case GARDEN:
@@ -38,9 +38,9 @@ public final class FieldLibrary {
             case FLOWER_4:
                 return null;
             case ANGLED_SHOT_1:
-                POSES.of(15.8, 16.5, 225);
+                return POSES.of(15.8, 16.5, 225);
             case ANGLED_SHOT_2:
-                POSES.of(14, 126.8, 135);
+                return POSES.of(14, 126.8, 135);
 
             // Confirm these shared starts on the field before entering their coordinates.
             // Existing Autos keep the individual starting poses that match their paths.

@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
 import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.config.V6Settings;
 
 /** Owns optional gate timing and the roller. Call update every OpMode loop. */
