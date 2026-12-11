@@ -35,7 +35,7 @@ Tune **mechanical reliability first**, then localization and drive, then shooter
 
 ## 3. Feeder and intake
 
-- Test intake and both side rollers together, forward and reverse. Confirm no binding or game-piece jamming.
+- Test the main intake forward and reverse. Test the coupled side rollers only if installed. Confirm no binding or game-piece jamming.
 - Check feeder-only reverse without commanding forward feed simultaneously.
 - Test the 500 ms full-system reverse hold, flywheel slow-down behavior and stop on release.
 - Ensure feed waits for initial ready state and recovers correctly following a substantial RPM drop.

@@ -35,15 +35,16 @@ public final class Robot {
         }
         FlowerArmSubsystem a = V6Settings.Hardware.FLOWER_ARM ? mapArm(h) : null;
         SortingGateSubsystem so = V6Settings.Hardware.SORT_GATE_ENABLED ? mapSort(h) : null;
-        // The existing accessory flag enables the positional gate. A mapped CR servo selects wheel
-        // feeding.
-        boolean gateEnabled = V6Settings.Hardware.SHOOT_GATE_ENABLED;
-        ShooterGateSubsystem g = gateEnabled ? mapGate(h) : null;
-        CRServo wheel = h.tryGet(CRServo.class, V6Settings.Hardware.FEEDER);
+        V6Settings.FeederMode mode = V6Settings.Hardware.FEEDER_MODE;
+        ShooterGateSubsystem g = mode.usesGate() ? mapGate(h) : null;
+        CRServo wheel = mode.usesWheel() ? h.tryGet(CRServo.class, V6Settings.Hardware.FEEDER) : null;
         try {
-            if (wheel == null && !gateEnabled) {
+            if (wheel != null && wheel.getPortNumber() != V6Settings.Hardware.FEEDER_PORT) {
+                wheel.setPower(0);
+                critical += "FEEDER must be on servo port " + V6Settings.Hardware.FEEDER_PORT + "; ";
+            } else if (wheel == null && mode.usesWheel()) {
                 critical += "FEEDER " + V6Settings.Hardware.FEEDER + ": missing CR servo; ";
-            } else if (wheel != null && gateEnabled && g == null) {
+            } else if (wheel != null && mode.usesGate() && g == null) {
                 // The configured gate failed to initialize. Do not feed into an unknown gate
                 // position.
                 wheel.setPower(0);
@@ -55,7 +56,7 @@ public final class Robot {
             critical += "FEEDER " + V6Settings.Hardware.FEEDER + ": " + e.getMessage() + "; ";
         }
         // A failed feeder must not silently turn a combined setup into gate-only mode.
-        gateOnly = gateEnabled && wheel == null;
+        gateOnly = mode == V6Settings.FeederMode.GATE_ONLY;
         intake = i;
         shooter = s;
         feeder = f;
@@ -87,7 +88,9 @@ public final class Robot {
             if (!ShooterGateSubsystem.hasCalibratedPositions()) {
                 throw new IllegalStateException("Configure distinct open and closed positions");
             }
-            return new ShooterGateSubsystem(h);
+            ShooterGateSubsystem restrictor = new ShooterGateSubsystem(h);
+            restrictor.close();
+            return restrictor;
         } catch (RuntimeException e) {
             critical +=
                     "SHOT RESTRICTOR "
@@ -137,14 +140,14 @@ public final class Robot {
     public void stopShooter() {
         if (shooter != null) shooter.enable(false);
         if (feeder != null) feeder.stop();
-        if (gate != null && usesGateOnly()) gate.close();
+        if (gate != null) gate.close();
     }
 
     // Put every installed mechanism in its safe stopped state.
     public void stop() {
         if (intake != null) intake.stop();
         if (feeder != null) feeder.stop();
-        if (gate != null && usesGateOnly()) gate.close();
+        if (gate != null) gate.close();
         if (shooter != null) shooter.enable(false);
     }
 }

@@ -9,16 +9,27 @@ import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems.FeederSubsyst
 import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems.ShooterGateSubsystem;
 import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems.ShooterSubsystem;
 
-@TeleOp(name = "V6 Shooter/Feeder Tuner", group = "Tuning")
+/** Controller-only tuning. Uses the COMP shooter and feeder with per-session values. */
+@TeleOp(name = "V6 Shooter + Feeder Tuner", group = "Tuning")
 public final class ShooterFeederTuner extends OpMode {
     private enum Setting {
-        RPM,
-        P,
-        D,
-        TOLERANCE,
-        STABILITY
+        RPM("Target RPM", 25),
+        P("Velocity P", 1),
+        D("Velocity D", .1),
+        TOLERANCE("Ready tolerance (RPM)", 10),
+        STABILITY("Ready stability (ms)", 25);
+
+        final String label;
+        final double step;
+
+        Setting(String label, double step) {
+            this.label = label;
+            this.step = step;
+        }
     }
 
+    private final Setting[] settings = Setting.values();
+    private int selected;
     private ShooterSubsystem shooter;
     private FeederSubsystem feeder;
     private VoltageSensor voltage;
@@ -32,78 +43,67 @@ public final class ShooterFeederTuner extends OpMode {
     private boolean previousUp, previousDown, previousLeft, previousRight, previousY;
     private boolean volleyStarted;
     private double minimumVolleyRpm = Double.NaN;
-    private Setting selectedSetting = Setting.RPM;
 
     @Override
     public void init() {
         try {
             shooter = new ShooterSubsystem(hardwareMap);
-            ShooterGateSubsystem gate =
-                    V6Settings.Hardware.SHOOT_GATE_ENABLED
-                            ? new ShooterGateSubsystem(hardwareMap)
-                            : null;
-            feeder = new FeederSubsystem(hardwareMap, gate);
+            V6Settings.FeederMode mode = V6Settings.Hardware.FEEDER_MODE;
+            if (mode.usesWheel()) {
+                ShooterGateSubsystem gate = mode.usesGate()
+                        ? new ShooterGateSubsystem(hardwareMap) : null;
+                feeder = new FeederSubsystem(hardwareMap, gate);
+            }
             voltage =
                     hardwareMap.voltageSensor.iterator().hasNext()
                             ? hardwareMap.voltageSensor.iterator().next()
                             : null;
+            applyTuning();
         } catch (RuntimeException failure) {
             error = failure.getMessage();
+            stop();
         }
-        reportStatus();
+        report();
     }
 
     @Override
     public void loop() {
-        if (error != null) {
-            telemetry.addData("Hardware error", error);
-            telemetry.update();
+        if (shooter == null || error != null) {
+            report();
             return;
         }
 
-        handleControls();
-        double batteryVolts = voltage == null ? 12.0 : voltage.getVoltage();
-        shooter.enable(true);
-        shooter.applyTestGains(p, d, rpm, tolerance, stability);
-        shooter.update(batteryVolts);
-
-        boolean feedRequested = gamepad1.right_trigger > 0.1 || gamepad1.right_bumper;
-        feeder.requestForward(feedRequested, recovery);
-        feeder.update(shooter);
-
-        trackVolleyPerformance();
-        reportStatus();
-    }
-
-    private void handleControls() {
-        boolean up = gamepad1.dpad_up;
-        boolean down = gamepad1.dpad_down;
-        boolean left = gamepad1.dpad_left;
-        boolean right = gamepad1.dpad_right;
-        boolean y = gamepad1.y;
-
-        if (up && !previousUp) cycleSetting(-1);
-        if (down && !previousDown) cycleSetting(1);
-
-        double step = gamepad1.left_bumper ? stepSize() * 5.0 : stepSize();
-        if (left && !previousLeft) adjust(selectedSetting, -step);
-        if (right && !previousRight) adjust(selectedSetting, step);
-
-        if (y && !previousY) {
-            recovery = !recovery;
+        readTuningControls();
+        boolean spin = gamepad1.left_trigger > .15;
+        boolean feed = spin && gamepad1.right_trigger > .15;
+        shooter.enable(spin);
+        shooter.update(voltage == null ? 12 : voltage.getVoltage());
+        if (feeder != null) {
+            feeder.requestForward(feed, recovery);
+            feeder.update(shooter);
+            recordVolleyRpm(feed);
         }
-
-        previousUp = up;
-        previousDown = down;
-        previousLeft = left;
-        previousRight = right;
-        previousY = y;
+        report();
     }
 
-    private void cycleSetting(int delta) {
-        Setting[] values = Setting.values();
-        int nextIndex = (selectedSetting.ordinal() + delta + values.length) % values.length;
-        selectedSetting = values[nextIndex];
+    private void readTuningControls() {
+        if (gamepad1.dpad_up && !previousUp)
+            selected = (selected + settings.length - 1) % settings.length;
+        if (gamepad1.dpad_down && !previousDown) selected = (selected + 1) % settings.length;
+        int direction =
+                (gamepad1.dpad_right && !previousRight ? 1 : 0)
+                        - (gamepad1.dpad_left && !previousLeft ? 1 : 0);
+        if (direction != 0) {
+            adjust(settings[selected], direction * settings[selected].step);
+            applyTuning();
+        }
+        if (gamepad1.y && !previousY) recovery = !recovery;
+
+        previousUp = gamepad1.dpad_up;
+        previousDown = gamepad1.dpad_down;
+        previousLeft = gamepad1.dpad_left;
+        previousRight = gamepad1.dpad_right;
+        previousY = gamepad1.y;
     }
 
     private void adjust(Setting setting, double amount) {
@@ -121,60 +121,58 @@ public final class ShooterFeederTuner extends OpMode {
                 tolerance = Math.max(1, tolerance + amount);
                 break;
             case STABILITY:
-                stability = (long) Math.max(0, stability + amount);
+                stability = Math.max(0, stability + (long) amount);
                 break;
         }
     }
 
-    private double stepSize() {
-        switch (selectedSetting) {
-            case RPM:
-                return 25.0;
-            case P:
-                return 1.0;
-            case D:
-                return 0.1;
-            case TOLERANCE:
-                return 10.0;
-            case STABILITY:
-                return 25.0;
-            default:
-                return 1.0;
-        }
+    private void applyTuning() {
+        shooter.setTestTuning(rpm, p, d, tolerance, stability);
     }
 
-    private void trackVolleyPerformance() {
-        if (feeder.state() == FeederSubsystem.State.FORWARD) {
-            if (!volleyStarted) {
-                volleyStarted = true;
-                minimumVolleyRpm = shooter.actual();
-                feeder.resetFeedTime();
-            } else {
-                minimumVolleyRpm = Math.min(minimumVolleyRpm, shooter.actual());
-            }
-        } else if (volleyStarted && !gamepad1.right_bumper && gamepad1.right_trigger <= 0.1) {
+    private void recordVolleyRpm(boolean feed) {
+        if (!feed) {
             volleyStarted = false;
+            return;
+        }
+        if (feeder.state() == FeederSubsystem.State.FORWARD
+                || feeder.state() == FeederSubsystem.State.PAUSED) {
+            minimumVolleyRpm =
+                    volleyStarted ? Math.min(minimumVolleyRpm, shooter.actual()) : shooter.actual();
+            volleyStarted = true;
         }
     }
 
-    private void reportStatus() {
-        telemetry.addData("Selected setting", "%s (D-pad UP/DOWN)", selectedSetting);
-        telemetry.addData("Target RPM", "%.0f", rpm);
-        telemetry.addData("Gains", "P=%.1f | D=%.1f", p, d);
-        telemetry.addData("Ready band", "±%.0f RPM for %d ms", tolerance, stability);
-        telemetry.addData("Recovery between shots", recovery ? "ON (Y to toggle)" : "OFF (Y to toggle)");
-        telemetry.addLine("---------------------------------");
+    private void report() {
+        if (error != null) telemetry.addData("Hardware error", error);
+        telemetry.addLine(feeder == null
+                ? "LT spin | D-pad select/adjust | Flywheel only"
+                : "LT spin | RT feed | D-pad select/adjust | Y recovery");
+        Setting setting = settings[selected];
+        telemetry.addData("Editing", "%s | Step %.2f", setting.label, setting.step);
+        telemetry.addData(
+                "Tuning",
+                "%.0f RPM, P %.2f, D %.2f, tolerance %.0f RPM, stable %d ms",
+                rpm,
+                p,
+                d,
+                tolerance,
+                stability);
         if (shooter != null) {
-            telemetry.addData("Actual RPM", "%.0f", shooter.actual());
-            telemetry.addData("Shooter status", shooter.ready() ? "Ready" : "Spinning up");
+            telemetry.addData(
+                    "Actual / target RPM", "%.0f / %.0f", shooter.actual(), shooter.target());
+            telemetry.addData("Ready", shooter.ready());
         }
-        if (feeder != null) {
-            telemetry.addData("Feeder state", feeder.state().display);
-            telemetry.addData("Active feed time", "%.2f s", feeder.forwardSeconds());
-        }
-        if (!Double.isNaN(minimumVolleyRpm)) {
-            telemetry.addData("Lowest RPM during last volley", "%.0f", minimumVolleyRpm);
-        }
+        if (feeder != null) telemetry.addData("Feeder", feeder.state().display);
+        telemetry.addData("Pause and recover", recovery ? "ON" : "OFF");
+        if (!Double.isNaN(minimumVolleyRpm))
+            telemetry.addData("Volley minimum RPM", "%.0f", minimumVolleyRpm);
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (feeder != null) feeder.stop();
+        if (shooter != null) shooter.enable(false);
     }
 }

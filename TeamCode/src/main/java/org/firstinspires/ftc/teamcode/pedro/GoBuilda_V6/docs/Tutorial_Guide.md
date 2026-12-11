@@ -22,15 +22,13 @@
 
 | Installed mechanism | Robot Controller configuration | Existing code setting |
 |---|---|---|
-| Positional blocker only | Position servo named shotRestrictor. Remove the pusher CR servo entry. | SHOOT_GATE_ENABLED = true. Set calibrated SHOOT_GATE_OPEN and SHOOT_GATE_CLOSED. |
-| Continuous tubing wheel only | CR servo named pusher. Remove the shotRestrictor entry. | SHOOT_GATE_ENABLED = false. |
-| Optional positional gate plus CR wheel | Keep both entries with their respective servo types. | SHOOT_GATE_ENABLED = true and calibrate both gate positions. |
+| Positional blocker only | Control Hub servo 0, positional servo named shotRestrictor. | FEEDER_MODE = GATE_ONLY. Set calibrated SHOOT_GATE_OPEN and SHOOT_GATE_CLOSED. |
+| Continuous tubing wheel only | Control Hub servo 2, CR servo named pusher. | FEEDER_MODE = CR_FEEDER_ONLY. |
+| Optional positional gate plus CR wheel | Keep both entries on Control Hub ports 0 and 2. Feed waits 250 ms after opening the gate. | FEEDER_MODE = GATE_AND_CR_FEEDER. Calibrate both gate positions. |
 
-For the positional gate, use Standalone V6 Servo Calibration with NAME set to
-shotRestrictor. Measure the closed and open endpoints on the linkage and copy
+Use Standalone V6 Servo Calibration on Control Hub servo port 0. Play commands 0.00. Adjust with D-pad up/down. Measure the closed and open endpoints on the linkage and copy
 the values to V6Settings.Accessories. The two 0.5 defaults deliberately fail
-the gate calibration check. The configured CR servo determines whether RT
-uses the wheel. The existing gate flag controls the positional accessory.
+the gate calibration check. Hardware.FEEDER_MODE selects how RT feeds. In gate-only mode, the shooter tuner runs the flywheel independently. Use the standalone calibrator to tune gate travel.
 
 
 For the current controls, see [Controls Guide](Controls_Guide.md). The feeder examples below apply when a CR wheel is installed.
@@ -61,7 +59,7 @@ you need to do, then test the change on the robot.
 
 **Follow a real input.** A driver holds intake. `BaseTeleOp.loop()` calls
 `handleIntakeControls()` and reads the intake binding for that layout.
-`IntakeSubsystem.setDirection()` writes power to the motor and linked rollers.
+`IntakeSubsystem.setDirection()` writes power to the reversed main intake motor and any enabled optional side rollers.
 The next loop sees the release and sends direction zero. That is the path to
 follow when adding a control.
 
@@ -72,49 +70,7 @@ the outputs. New hold controls need to reach a stop path on both release and STO
 
 ## Controller reference
 
-### COMP Single Driver — Gamepad 1
-
-| Input | Action |
-|---|---|
-| Left / right stick | Mecanum translation / rotation |
-| LT / LB, hold | Intake / outtake |
-| L3, press | Toggle slow mode |
-| RB, press | Toggle shooter |
-| RT, hold | Feed forward when first ready |
-| A, hold | Feeder-only reverse |
-| Y, hold 500 ms | Full system reverse |
-| B, press | Cycle NORMAL, CLOSE, ANGLED |
-| X alone | Free |
-| D-pad Down / Right / Left / Up | BASIC to Shoot 1 / Shoot 2 / Garden / Loading |
-| Share + D-pad Up / Down | +25 / −25 RPM |
-| Share + D-pad Left / Right | −10 / +10 RPM |
-| Options + X | Toggle pause-and-recover during shooting |
-| Options + R3, hold 750 ms | Switch field-centric / robot-centric |
-
-### COMP Two Driver
-
-| Controller | Input | Action |
-|---|---|---|
-| Gamepad 1 | Left / right stick | Mecanum translation / rotation |
-| Gamepad 1 | RT / LT, hold | Intake / outtake |
-| Gamepad 1 | LB, press | Toggle slow mode |
-| Gamepad 1 | A / B / X / Y | BASIC to Shoot 1 / Shoot 2 / Garden / Loading |
-| Gamepad 1 | RB, press | Two pulses on Gamepad 2 for “lined up” |
-| Gamepad 1 | Options + R3, hold 750 ms | Switch field-centric / robot-centric |
-| Gamepad 2 | LT / RT, hold | Run shooter / request feed |
-| Gamepad 2 | RB, hold | Feeder-only reverse |
-| Gamepad 2 | B / X / Y | CLOSE / NORMAL / ANGLED RPM presets |
-| Gamepad 2 | D-pad Up | Toggle pause-and-recover |
-| Gamepad 2 | D-pad Down, hold 500 ms | Full system reverse |
-| Gamepad 2 | D-pad Left / Right | −5 / +5 RPM |
-| Gamepad 2 | A; Share + face buttons | Free; Share combinations reserved for future accessories |
-
-Field-centric uses the pose from Auto or the configured fallback. BASIC follows
-a straight line with heading interpolation. Move the sticks to cancel it.
-Feeder-only reverse takes priority over forward feed. Full reverse overrides
-shooting and intake after its 500 ms hold, waits for the flywheel to slow, and
-stops on release. Drivers reissue the relevant commands to resume. A single
-shooter-ready pulse differs from the two-pulse lined-up signal.
+Use the [Controls Guide](Controls_Guide.md) for the competition button maps and saved-shot bindings.
 
 ## Add a control from scratch
 
@@ -248,7 +204,7 @@ on the other alliance to use the same route or target.
 
 `START_PRIMARY`, `START_ALTERNATE`, `START_GARDEN`, and `START_FLOWER` are
 shared starting categories awaiting agreed field coordinates. Enter each
-independently. `PARK_RIGHT` is the current default fallback. INIT shows
+independently. `START_PRIMARY` is the current default fallback. INIT shows
 `AUTO HANDOFF` when the measured ending pose was handed over, and
 `FALLBACK: <pose>` when it seeds Pedro from the library. An unconfigured
 target reports its name and stays put. Set a real pose before using it as a

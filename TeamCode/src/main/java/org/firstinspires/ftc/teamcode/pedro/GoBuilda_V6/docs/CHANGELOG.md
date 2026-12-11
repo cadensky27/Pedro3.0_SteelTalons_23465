@@ -2,7 +2,21 @@
 
 Use this file to track **verified changes to the deployed robot software**, not ideas or proposed fixes.
 
-## V5 — Documentation baseline (2026-11-15)
+## V6 — Competition rebuild
+
+- Hold the shooter control to spin up in both TeleOp layouts. Releasing it cancels forward feed and closes the gate.
+- Default to a positional gate on Control Hub servo 0. The optional CR feeder uses servo 2, and optional side rollers are disabled by default.
+- The standalone calibrator uses Control Hub servo 0 and starts at 0.00. Set measured gate endpoints before competition.
+- Active Autos own their park policies and shot timing. The main intake motor direction is reversed.
+- Android debug build passed. Gate calibration and field testing are pending.
+
+## V6 — Front-facing shooter rebuild
+
+- Java packages and imports use GoBuilda_V6. Robot settings are in V6Settings.java.
+- The active Autos use shared start and park poses. Both Two Cycle routines are disabled.
+- The debug build passed. Robot deployment and field testing are pending.
+
+## V5 — Historical documentation baseline (2026-11-15)
 
 - V5 tutorial establishes single-driver and two-driver COMP layouts with distinct bindings.
 - Subsystems remain separate from controls; `BaseTeleOp.java` and `Binding.java` own input semantics.
@@ -36,3 +50,7 @@ Use this file to track **verified changes to the deployed robot software**, not 
 - [ ] Replace unmeasured field coordinates and verify both alliances.
 - [ ] Record competition-tested shooter, feeder, and drive constants.
 - [ ] Record the first verified competition release version/commit.
+
+- Hold heading on the Primary Left straight leg and turn on the final park curve.
+- Select feeder hardware explicitly, defaulting to gate-only.
+- Check initial RPM in all active shooting Autos by default, with a shared rollback switch.

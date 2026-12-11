@@ -18,9 +18,9 @@ public final class FieldLibrary {
         }
         switch (destination) {
             case SHOOT_1:
-                return POSES.of(57, 9, 270);
+                return POSES.of(57.5, 11.5, 90);
             case SHOOT_2:
-                return POSES.of(58, 133.5, 90);
+                return POSES.of(58, 133.5, 270);
             case GARDEN:
                 return POSES.of(10, 12, 270);
             case LOADING:
@@ -38,18 +38,17 @@ public final class FieldLibrary {
             case FLOWER_4:
                 return null;
             case ANGLED_SHOT_1:
-                return POSES.of(15.8, 16.5, 225);
+                return POSES.of(15.8, 16.5, 45);
             case ANGLED_SHOT_2:
-                return POSES.of(14, 126.8, 135);
+                return POSES.of(14, 126.8, 315);
 
-            // Confirm these shared starts on the field before entering their coordinates.
-            // Existing Autos keep the individual starting poses that match their paths.
+            // Starts and shooting headings already account for the front-facing shooter.
             case START_PRIMARY:
-                return null;
+                return POSES.of(58, 8, 90);
             case START_ALTERNATE:
-                return null;
+                return POSES.of(59, 133, 270);
             case START_GARDEN:
-                return null;
+                return POSES.of(21, 132, 90);
             case START_FLOWER:
                 return null;
             default:

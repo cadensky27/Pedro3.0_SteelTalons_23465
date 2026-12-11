@@ -7,6 +7,9 @@ V6 keeps its hardware, drive, and mechanism settings in [V6Settings.java](../con
 | Area | Location described by V6 tutorial | What to adjust | Verify after changing |
 |---|---|---|---|
 | Hardware names and installed accessories | `V6Settings.java` | Device names and accessory enablement | Robot INIT successfully maps exactly the installed devices |
+| Feeder hardware | `V6Settings.Hardware.FEEDER_MODE` | Gate only by default. Select gate + CR feeder or CR feeder only as installed | Confirm the required device mappings and ports |
+| Auto RPM check | `V6Settings.Auto.REQUIRE_SHOOTER_RPM` | On for all enabled shooting Autos; off restores fixed-delay spin-up | Confirm ready and skip-to-park behavior |
+| Auto cutoff and shot timing | Each Auto class | ParkPolicy, spin-up, feed windows, and preset | Check the specific routine on the field |
 | Shooter presets | `V6Settings.Shooter` | NORMAL, CLOSE, ANGLED target RPM | Accurate tach/telemetry, shot location, recovery under load |
 | Shooter control | `V6Settings.Shooter` and tuner | PID velocity values, ready tolerance, stability time | Spin-up and consecutive-shot recovery; no oscillation |
 | TeleOp idle position hold | `V6Settings.Drive.IDLE_HOLD_ENABLED` | Enable or disable hold when the sticks are idle and a starting pose is available | Check gentle displacement, slow-stick takeover, and BASIC navigation |
@@ -20,7 +23,7 @@ V6 keeps its hardware, drive, and mechanism settings in [V6Settings.java](../con
 ## Safe settings-edit process
 
 1. Record the current value and the problem you are trying to solve.
-2. Locate the exact constant in the current Java file; **do not assume a setting exists just because a related setting existed in V4**.
+2. Look up the exact constant in the current V6Settings.java before changing a value.
 3. Make one adjustment at a time. Keep the current value in Git or a backup.
 4. Build and deploy. Confirm INIT shows no hardware or configuration error.
 5. Test unloaded first, then test with actual game pieces as applicable.
@@ -38,8 +41,8 @@ V6 keeps its hardware, drive, and mechanism settings in [V6Settings.java](../con
 
 - Field positions are measured in **inches** and headings in **degrees** in a shared **Red-authored** frame.
 - Heading `0°` points along `+X`; `90°` along `+Y`.
-- Four starting categories exist: `START_PRIMARY`, `START_ALTERNATE`, `START_GARDEN`, `START_FLOWER`. Each requires its own measured pose.
-- `PARK_RIGHT` is the documented default fallback in the supplied tutorial. Set a real measured pose before relying on it.
+- Four starting categories exist: `START_PRIMARY`, `START_ALTERNATE`, `START_GARDEN`, `START_FLOWER`. Primary, Alternate, and Garden are configured. Primary is the fallback, and Flower remains unconfigured.
+- `START_PRIMARY` is the configured fallback when TeleOp has no saved Auto handoff. Place the robot at that pose when using the fallback.
 - INIT shows `AUTO HANDOFF` for a prior measured ending pose or `FALLBACK: <pose>` when seeding from the library.
 - Unconfigured destinations are reported and left inactive; never replace that safety behavior with arbitrary zero coordinates.
 

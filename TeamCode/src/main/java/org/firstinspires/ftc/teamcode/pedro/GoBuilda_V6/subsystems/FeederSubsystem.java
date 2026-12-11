@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.subsystems;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+
 import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.config.V6Settings;
 
 /** Owns optional gate timing and the roller. Call update every OpMode loop. */
@@ -101,11 +102,8 @@ public final class FeederSubsystem {
     public void update(ShooterSubsystem shooter) {
         long now = System.nanoTime();
         if (reverseRequested) {
-            if (gateReady(now)) {
-                setOutput(State.REVERSE, reversePower, now);
-            } else {
-                setOutput(State.OPEN_GATE, 0, now);
-            }
+            // Full reverse controls the gate separately. Wheel-only reverse never opens it.
+            setOutput(State.REVERSE, reversePower, now);
             return;
         }
         if (!forwardRequested) return;

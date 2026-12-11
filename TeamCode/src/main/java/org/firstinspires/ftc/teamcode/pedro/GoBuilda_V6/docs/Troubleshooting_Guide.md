@@ -35,7 +35,7 @@ Use the symptom to narrow the cause. **Record the exact error or telemetry befor
 
 ## Controller-specific checks
 
-- Single-driver: intake **LT**, outtake **LB**, shooter **RB toggle**, feed **RT hold**.
+- Single-driver: intake **LT**, outtake **LB**, shooter **RB hold**, feed **RT hold**.
 - Two-driver: G1 intake **RT**, outtake **LT**; G2 shooter **LT hold**, feed **RT hold**.
 - The full-system reverse requires a **500 ms hold**, then stops on release. Reissue normal requests afterward.
 - Two rumble pulses on G2 are a **lined-up signal** from G1. One shooter-ready rumble means something different.

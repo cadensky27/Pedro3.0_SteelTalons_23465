@@ -67,12 +67,15 @@ public final class MechanismCommands {
     }
 
     public static Command waitReady(Robot r, long timeout) {
+        return waitForSpinup(r, timeout, true);
+    }
+
+    private static Command waitForSpinup(Robot r, long timeout, boolean checkRpm) {
         final long[] began = {0};
         return Command.build()
                 .setStart(() -> began[0] = System.nanoTime())
                 .setDone(() ->
-                        r.shooter == null
-                                || r.shooter.ready()
+                        (checkRpm && (r.shooter == null || r.shooter.ready()))
                                 || (System.nanoTime() - began[0]) / 1000000 >= timeout);
     }
 
@@ -135,6 +138,22 @@ public final class MechanismCommands {
                 .setEnd(end -> {
                     if (robot.feeder != null) robot.feeder.stop();
                 });
+    }
+
+    /** Checks initial RPM once, then uses the routine's normal timed feed window. */
+    public static Command feedPreloads(
+            Robot robot, long spinupMs, long feedMs, long wallMs) {
+        if (!V6Settings.Auto.REQUIRE_SHOOTER_RPM) {
+            return sequential(
+                    waitForSpinup(robot, spinupMs, false),
+                    feederForMs(robot, feedMs, wallMs, false));
+        }
+        return sequential(
+                waitForSpinup(robot, spinupMs, true),
+                lazy(() ->
+                        robot.shooter != null && robot.shooter.ready()
+                        ? feederForMs(robot, feedMs, wallMs, false)
+                        : instant(() -> robot.events.record("AUTO skipped feed: RPM not ready"))));
     }
 
     /** Skip feeding if readiness never arrives within the Auto wait window. */

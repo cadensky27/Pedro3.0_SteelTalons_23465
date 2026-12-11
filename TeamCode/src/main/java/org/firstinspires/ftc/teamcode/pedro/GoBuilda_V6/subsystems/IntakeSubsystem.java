@@ -13,6 +13,8 @@ public final class IntakeSubsystem {
 
     public IntakeSubsystem(HardwareMap map, EventLog log) {
         motor = map.get(DcMotorEx.class, V6Settings.Hardware.INTAKE);
+        // Reverse the hardware direction once for collect, outtake, and jam clear.
+        motor.setDirection(DcMotorSimple.Direction.REVERSE);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         if (V6Settings.Hardware.SIDE_ROLLERS)

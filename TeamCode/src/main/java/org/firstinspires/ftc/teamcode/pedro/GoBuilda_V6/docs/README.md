@@ -1,11 +1,15 @@
 # BIOBUZZ GoBuilda V6 — Documentation
 
-This documentation accompanies the 2026–27 FTC BIOBUZZ goBILDA mecanum robot. V6 uses a subsystem-based FTC Java structure, Pedro Pathing and goBILDA Pinpoint for navigation, a flywheel shooter, intake with side rollers, and a positional shot restrictor or CR feeder wheel.
+This documentation accompanies the 2026–27 FTC BIOBUZZ goBILDA mecanum robot. V6 uses a subsystem-based FTC Java structure, Pedro Pathing and goBILDA Pinpoint for navigation, a flywheel shooter, a main intake, and a positional shot restrictor. Side rollers and the CR feeder wheel are optional.
 
 ## Start here
 
 | Document | Use it for |
 |---|---|
+| [Pit Binder](Pit_Binder.md) | Reusable sheets and reprint checklist |
+| [Match and Auto Card](Match_Auto_Card.md) | Match-time Auto selection and start headings |
+| [As-Built Worksheet](As_Built_Worksheet.md) | Record wiring and configuration verified at the robot |
+| [Pit Repair Quick Check](Pit_Repair_Check.md) | Pack spares and recheck repairs |
 | [Controls Guide](Controls_Guide.md) | Competition single-driver and two-driver controls |
 | [Wiring Reference](Wiring_Reference.md) | Motor, servo, sensor names and physical port assignments |
 | [Tutorial Guide](Tutorial_Guide.md) | Coding examples, adding controls, and building a new Auto |
@@ -23,7 +27,7 @@ This documentation accompanies the 2026–27 FTC BIOBUZZ goBILDA mecanum robot. 
 |---|---|
 | Remap a button or change hold, press or toggle | [BaseTeleOp.java](../teleop/BaseTeleOp.java), Controls section |
 | Change a shortcut destination or its coordinates | [BaseTeleOp.java](../teleop/BaseTeleOp.java) for the assignment, [FieldLibrary.java](../navigation/FieldLibrary.java) for the pose |
-| Change a hardware name, shooter preset, or park cutoff or optional accessory flags | [V6Settings.java](../config/V6Settings.java) |
+| Change a hardware name, shooter preset, or accessory flag | [V6Settings.java](../config/V6Settings.java) |
 | Choose a simpler Auto or edit a route | [Autonomous Guide](Autonomous_Guide.md) |
 
 ## First use
@@ -41,8 +45,10 @@ Use the source from the deployed revision for exact defaults, hardware names, an
 
 ## Robot hardware names
 
-`frontLeft`, `frontRight`, `backLeft`, `backRight`, `mainIntake`, `leftSideRoller`, `rightSideRoller`, `flywheel`, `pusher`, `pinpoint`.
+`frontLeft`, `frontRight`, `backLeft`, `backRight`, `mainIntake`, `leftSideRoller`, `rightSideRoller`, `flywheel`, `pusher`, `pinpoint`. The competition gate is `shotRestrictor` on Control Hub port 0. The optional `pusher` uses port 2.
 
 ## Editing workflow
 
 Commit or copy a known-good version, change one feature, build, test the affected subsystem, test COMP interaction, and only then update the changelog.
+
+Gate-only is selected explicitly in V6Settings.Hardware.FEEDER_MODE. The optional CR feeder on port 2 requires selecting a feeder mode that uses it.

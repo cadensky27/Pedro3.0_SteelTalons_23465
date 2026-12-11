@@ -33,7 +33,7 @@ Manual mecanum drive and BASIC navigation both use the robot's motion/localizati
 
 ## Shooter, intake and feeder
 
-- Intake and side rollers operate together; controls request forward/reverse and subsystem code applies direction.
+- The main intake is reversed at the motor. Optional side rollers follow its direction when enabled. Both driver layouts require a held shooter command.
 - Shooter commands use selected RPM presets plus temporary controller trim.
 - The feeder waits for **initial** shooter readiness. When pause-and-recover is enabled, speed loss can pause feeding until recovery is stable.
 - Feeder-only reverse wins over forward feed; full reverse has a deliberate 500 ms hold and overrides competing requests.

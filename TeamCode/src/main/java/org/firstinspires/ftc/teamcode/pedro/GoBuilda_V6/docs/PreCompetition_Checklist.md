@@ -8,7 +8,7 @@
 
 - [ ] **Inspect and tighten hardware.** Check drivetrain, wheels, motor mounts, mechanisms, and battery retention.
 - [ ] **Inspect cable routing and connections.** Secure loose wiring; check XT30, RS485, motor, servo, and sensor connections. Keep wires away from moving parts.
-- [ ] **Clean and inspect contact surfaces.** Clean mecanum wheels, intake/side rollers, and the flywheel; check for wear or damage.
+- [ ] **Clean and inspect contact surfaces.** Clean mecanum wheels, intake and any installed optional side rollers, and the flywheel; check for wear or damage.
 - [ ] **Run all mechanisms through their full travel.** Verify there is no binding, interference, unusual noise, or looseness.
 
 ## 2. Code, Autonomous & Sensors

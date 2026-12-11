@@ -35,6 +35,21 @@ public abstract class BaseAuto extends OpMode {
 
     protected abstract Command parkRoute();
 
+    /** A routine owns its cutoff and the pose error it will accept before entering its park route. */
+    protected static final class ParkPolicy {
+        final long deadlineMs;
+        final double positionToleranceIn;
+        final double headingToleranceDeg;
+
+        ParkPolicy(long deadlineMs, double positionToleranceIn, double headingToleranceDeg) {
+            this.deadlineMs = deadlineMs;
+            this.positionToleranceIn = positionToleranceIn;
+            this.headingToleranceDeg = headingToleranceDeg;
+        }
+    }
+
+    protected abstract ParkPolicy parkPolicy();
+
     /** Override for a routine that only drives, such as park-only. */
     protected boolean usesMechanisms() {
         return true;
@@ -86,7 +101,7 @@ public abstract class BaseAuto extends OpMode {
             Pose parkStart = parkStartPose();
             if (!parking
                     && (System.nanoTime() - startedAt) / 1_000_000L
-                            >= V6Settings.Autonomous.PARK_DEADLINE_MS) {
+                            >= parkPolicy().deadlineMs) {
                 switchToDeadlinePark(parkStart);
             }
         }
@@ -146,9 +161,9 @@ public abstract class BaseAuto extends OpMode {
         double headingError = Math.abs(Math.atan2(Math.sin(headingDelta), Math.cos(headingDelta)));
         // Each authored route starts at a specific pose. Never invent a shortcut from mid-field.
         boolean atParkStart =
-                distance <= V6Settings.Autonomous.PARK_START_TOLERANCE_IN
+                distance <= parkPolicy().positionToleranceIn
                         && headingError
-                                <= Math.toRadians(V6Settings.Autonomous.PARK_START_TOLERANCE_DEG);
+                                <= Math.toRadians(parkPolicy().headingToleranceDeg);
 
         stopAtParkDeadline(atParkStart);
     }

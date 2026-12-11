@@ -7,6 +7,8 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
+import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.navigation.FieldLibrary;
+import org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.config.V6Settings.Destination;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
@@ -14,12 +16,20 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 public final class AlternateHoldParkLeft extends BaseAuto {
     // ROUTINE SETTINGS
     private static final long PARTNER_DELAY_MS = 2000;
+    private static final ParkPolicy PARK_POLICY = new ParkPolicy(25_000, 2, 5);
 
     // FIELD POSES — inches and degrees in the shared Red-authored field frame.
     private final PoseFactory poses = PoseFactory.degrees();
-    private final Pose startPose = poses.of(59.5515, 132.8639, 90);
-    private final Pose parkPose = poses.of(11.6995, 121.4234, 0);
+    // Shared start. Shoot routines also fire their preload from this pose.
+    private final Pose startPose = FieldLibrary.require(Destination.START_ALTERNATE);
+    // Share the park endpoint across routines. Keep any approach and curve points local.
+    private final Pose parkPose = FieldLibrary.require(Destination.PARK_LEFT);
     private final Pose parkControlPoint = poses.of(67.8627, 108.3747, 0);
+
+    @Override
+    protected ParkPolicy parkPolicy() {
+        return PARK_POLICY;
+    }
 
     @Override
     protected Pose startingPose() {

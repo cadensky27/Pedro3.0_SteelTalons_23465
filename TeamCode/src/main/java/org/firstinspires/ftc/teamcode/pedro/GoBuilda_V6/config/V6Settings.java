@@ -13,6 +13,20 @@ package org.firstinspires.ftc.teamcode.pedro.GoBuilda_V6.config;
 public final class V6Settings {
     private V6Settings() {}
 
+    public enum FeederMode {
+        GATE_ONLY,
+        GATE_AND_CR_FEEDER,
+        CR_FEEDER_ONLY;
+
+        public boolean usesGate() {
+            return this != CR_FEEDER_ONLY;
+        }
+
+        public boolean usesWheel() {
+            return this != GATE_ONLY;
+        }
+    }
+
     public enum Preset {
         NORMAL,
         CLOSE,
@@ -57,6 +71,7 @@ public final class V6Settings {
 
         /** Hardware-map name of the horizontal CR-servo feeder (legacy name retained). */
         public static String FEEDER = "pusher";
+        public static final int FEEDER_PORT = 2;
 
         /** Hardware-map name of the goBilda Pinpoint odometry device. */
         public static String PINPOINT = "pinpoint";
@@ -75,21 +90,20 @@ public final class V6Settings {
 
         /** Single positional shot-restrictor servo name. */
         public static String SHOOT_GATE = "shotRestrictor";
+        public static final int SHOOT_GATE_PORT = 0;
 
         /** Single positional sorting-gate servo name; verify the legacy mapping. */
         public static String SORT_GATE = "sorterLeft";
 
         // VERIFY sorterLeft: former 2-servo system
         /** Map and operate the left + right side rollers with intake (default enabled). */
-        public static boolean SIDE_ROLLERS = true;
+        public static boolean SIDE_ROLLERS = false;
 
         /** Map both left + right positional arm servos (default disabled). */
         public static boolean FLOWER_ARM = false;
 
-        /**
-         * Enable the optional positional gate. With no CR feeder configured, RT runs gate + intake.
-         */
-        public static boolean SHOOT_GATE_ENABLED = true;
+        /** Select the installed shot hardware explicitly. */
+        public static FeederMode FEEDER_MODE = FeederMode.GATE_ONLY;
 
         /** Map the single sorting gate servo (default disabled). */
         public static boolean SORT_GATE_ENABLED = false;
@@ -119,7 +133,7 @@ public final class V6Settings {
      */
     public static final class Shooter {
         /** Default long-range/normal shooting target, RPM. */
-        public static double NORMAL_RPM = 3160;
+        public static double NORMAL_RPM = 3175;
 
         /** Close-distance shot target, RPM. */
         public static double CLOSE_RPM = 3000;
@@ -182,6 +196,12 @@ public final class V6Settings {
         public static double MAX_F_SCALE = 1.25;
     }
 
+    /** Competition Auto policy shared by all enabled preload shooting routines. */
+    public static final class Auto {
+        /** Wait for measured flywheel readiness, or use each routine's fixed spin-up delay. */
+        public static boolean REQUIRE_SHOOTER_RPM = true;
+    }
+
     /**
      * Continuous-rotation wheel feeder and gate timing. The feeder is a horizontal roller, not the
      * legacy Spindex. Timers are nonblocking.
@@ -194,7 +214,7 @@ public final class V6Settings {
         public static double REVERSE_POWER = -.40;
 
         /** Wait after opening shooter gate before feeding or reversing. */
-        public static long GATE_DELAY_MS = 200;
+        public static long GATE_DELAY_MS = 250;
 
         /** Maximum wait for shooter readiness in timed autonomous actions. */
         public static long READY_TIMEOUT_MS = 3500;
@@ -269,6 +289,12 @@ public final class V6Settings {
         /** Shooter restrictor servo closed position. */
         public static double SHOOT_GATE_CLOSED = .5;
 
+        // Leave the jog disabled until the travel has been checked on the physical gate.
+        public static boolean GATE_IDLE_JOG_ENABLED = false;
+        public static long GATE_IDLE_JOG_INTERVAL_MS = 3_500;
+        public static long GATE_IDLE_JOG_DWELL_MS = 120;
+        public static double GATE_IDLE_JOG_TRAVEL = .02;
+
         /** Sorting gate servo up position; forced for autonomous. */
         public static double SORT_GATE_UP = .5;
 
@@ -312,16 +338,9 @@ public final class V6Settings {
     }
 
     /** BASIC uses a straight Pedro path and checks both position and heading. */
-    public static final class Autonomous {
-        // Provisional. Set using the slower measured park run plus a margin.
-        public static long PARK_DEADLINE_MS = 25000;
-        public static double PARK_START_TOLERANCE_IN = 2;
-        public static double PARK_START_TOLERANCE_DEG = 5;
-    }
-
     public static final class Navigation {
         /** Pose to use when TeleOp starts without a measured Auto handoff. */
-        public static Destination FALLBACK_START_POSE = Destination.PARK_RIGHT;
+        public static Destination FALLBACK_START_POSE = Destination.START_PRIMARY;
 
         public static boolean ENABLE = true;
 
