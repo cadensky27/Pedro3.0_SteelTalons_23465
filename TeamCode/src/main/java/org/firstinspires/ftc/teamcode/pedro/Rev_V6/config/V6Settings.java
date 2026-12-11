@@ -197,10 +197,6 @@ public final class V6Settings {
         /** Right arm servo position fully lowered for collecting flowers. */
         public static double ARM_RIGHT_DOWN = .5;
 
-        /** Shooter restrictor servo open position. */
-
-        /** Shooter restrictor servo closed position. */
-
         /** Flower-arm startup position commanded at PLAY. */
         public static ArmPosition ARM_START = ArmPosition.UP;
 
